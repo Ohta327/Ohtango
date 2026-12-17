@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#007aff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="単語AIコーチ" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <title>単語AIコーチ</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f2f2f7;
+      --surface-elevated: #e5e5ea;
+      --text: #1c1c1e;
+      --text-secondary: #6e6e73;
+      --border: #d1d1d6;
+      --accent: #007aff;
+      --red-sheet: rgba(255, 59, 48, 0.85);
+      --green: #34c759;
+      --danger: #ff3b30;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --surface: #1c1c1e;
+        --surface-elevated: #2c2c2e;
+        --text: #f2f2f7;
+        --text-secondary: #98989d;
+        --border: #38383a;
+        --accent: #0a84ff;
+        --red-sheet: rgba(255, 69, 58, 0.85);
+        --green: #30d158;
+        --danger: #ff453a;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    header h1 {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 6px 8px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    .icon-btn:disabled { opacity: 0.35; cursor: default; }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 16px 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .status-left { display: flex; align-items: center; gap: 6px; }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #8e8e93;
+    }
+    .dot.online { background: var(--green); }
+    .card-wrap { padding: 4px 16px 10px; border-bottom: 1px solid var(--border); }
+    .word-card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .word-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .nav-group { display: flex; align-items: center; gap: 4px; }
+    .circle-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-elevated);
+      color: var(--accent);
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .circle-icon:disabled { opacity: 0.35; }
+    .word-center { text-align: center; flex: 1; }
+    .pos { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+    .word-text { font-size: 28px; font-weight: 800; letter-spacing: 0.2px; word-break: break-word; }
+    .meaning-btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--red-sheet);
+      color: #fff;
+      transition: background 0.15s, color 0.15s;
+    }
+    .meaning-btn.revealed {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bubble-row { display: flex; }
+    .bubble-row.user { justify-content: flex-end; }
+    .bubble-row.ai { justify-content: flex-start; }
+    .bubble {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.48;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .bubble.user { background: var(--accent); color: #fff; }
+    .bubble.ai { background: var(--surface); color: var(--text); }
+    .bubble.thinking { color: var(--text-secondary); font-size: 14px; }
+    .composer {
+      border-top: 1px solid var(--border);
+      padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 0 16px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      border: none;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 7px 14px;
+      cursor: pointer;
+    }
+    .chip:disabled { opacity: 0.4; }
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 16px;
+    }
+    .text-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      border-radius: 20px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px;
+      padding: 10px 14px;
+    }
+    .send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .send-btn:disabled { background: var(--border); cursor: default; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      max-height: 88dvh;
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h2 { margin: 0; font-size: 17px; }
+    .modal-body {
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .section {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+    }
+    .field-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 15px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--surface-elevated); color: var(--accent); }
+    .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+    .btn-small { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .hint { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+    .list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .model-item { cursor: pointer; width: 100%; }
+    .model-item.selected { border-color: var(--green); }
+    .check { color: var(--green); font-weight: 800; }
+    .word-item-info { min-width: 0; flex: 1; }
+    .word-item-main { font-weight: 700; font-size: 14px; }
+    .word-item-sub { font-size: 12px; color: var(--text-secondary); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>単語AIコーチ</h1>
+      <div class="header-actions">
+        <button class="icon-btn" id="wordsBtn" aria-label="単語の管理">＋ 単語</button>
+        <button class="icon-btn" id="settingsBtn" aria-label="AI設定">⚙ 設定</button>
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <div class="status-left">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">オフラインモード</span>
+      </div>
+      <span id="wordCounter">1 / 1</span>
+    </div>
+
+    <div class="card-wrap">
+      <div class="word-card">
+        <div class="word-row">
+          <button class="circle-icon" id="prevBtn" aria-label="前の単語">‹</button>
+          <div class="word-center">
+            <div class="pos" id="partOfSpeech">動詞</div>
+            <div class="word-text" id="wordText">...</div>
+          </div>
+          <div class="nav-group">
+            <button class="circle-icon" id="speakBtn" aria-label="発音を聞く">🔊</button>
+            <button class="circle-icon" id="nextBtn" aria-label="次の単語">›</button>
+          </div>
+        </div>
+        <button class="meaning-btn" id="meaningBtn">タップして意味を表示</button>
+      </div>
+    </div>
+
+    <div class="chat-scroll" id="chatScroll">
+      <div id="chatList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+
+    <div class="composer">
+      <div class="chips" id="chipsRow"></div>
+      <div class="input-row">
+        <input class="text-input" id="inputText" type="text" placeholder="質問やクイズの答えを入力…" />
+        <button class="send-btn" id="sendBtn" aria-label="送信">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>AI設定</h2>
+        <button class="icon-btn" id="closeSettingsBtn">閉じる</button>
+      </div>
+      <div class="modal-body">
+        <div class="section">
+          <div class="section-title">1. オンラインAIを使う</div>
+          <label class="toggle-row">
+            <span>オンラインAI（AI Horde）を使う</span>
+            <input type="checkbox" id="aiEnabled" style="width:22px;height:22px;" />
+          </label>
+          <div class="hint" id="storageWarn"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">2. APIキー</div>
+          <input class="field-input" id="apiKey" type="password" autocomplete="off" placeholder="取得したAPIキーを貼り付け" />
+          <div class="hint" id="apiKeyStatus">未設定</div>
+          <div class="hint">APIキーはこのブラウザ内の保存領域（localStorage）にだけ保存されます。設定画面のスクショやキー文字列は他人に見せないでください。</div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">3. 使うモデルを選ぶ</div>
+          <input class="field-input" id="modelId" type="text" autocapitalize="none" autocorrect="off" placeholder="モデルID（下のボタンから選べます）" />
+          <button class="btn btn-secondary" id="fetchModelsBtn">今使えるモデル一覧を読み込む</button>
+          <div class="hint" id="modelsMsg"></div>
+          <div class="list-box" id="modelsList"></div>
+          <div class="hint">AI Hordeは日によって動くモデルが変わります。ブラウザから直接通信する場合はCORS制限でブロックされることがあります（その場合もオフライン機能はすべて使えます）。</div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">詳細設定（入力済み・変更不要）</div>
+          <input class="field-input" id="endpointUrl" type="url" autocapitalize="none" autocorrect="off" />
+        </div>
+
+        <button class="btn btn-primary" id="saveSettingsBtn">設定を保存</button>
+        <div class="hint" id="saveMsg" style="text-align:center;"></div>
+        <button class="btn btn-danger" id="clearSettingsBtn">APIキーとモデルIDを消去</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Words Modal -->
+  <div class="modal-backdrop" id="wordsModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>単語の管理</h2>
+        <button class="icon-btn" id="closeWordsBtn">閉じる</button>
+      </div>
+      <div class="modal-body">
+        <div class="section">
+          <div class="section-title">新しい単語を追加</div>
+          <input class="field-input" id="newWord" type="text" autocapitalize="none" autocorrect="off" placeholder="英単語（必須・例：persuade）" />
+          <input class="field-input" id="newPos" type="text" placeholder="品詞（例：動詞）" />
+          <input class="field-input" id="newMeaning" type="text" placeholder="意味（必須・例：〜を説得する）" />
+          <input class="field-input" id="newCollocation" type="text" placeholder="よく出る形（任意・例：persuade him to go）" />
+          <input class="field-input" id="newExample" type="text" placeholder="例文（任意）" />
+          <input class="field-input" id="newExampleJa" type="text" placeholder="例文の訳（任意）" />
+          <input class="field-input" id="newCompare" type="text" placeholder="使い分け・ポイント（任意）" />
+          <button class="btn btn-primary" id="addWordBtn">単語を追加</button>
+          <div class="hint" id="wordFormMsg" style="text-align:center;"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">登録されている単語一覧</div>
+          <div class="list-box" id="wordsManageList"></div>
+          <button class="btn btn-danger btn-small" id="resetWordsBtn">初期の3語に戻す</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_ENDPOINT = "https://oai.aihorde.net/v1/chat/completions";
+    const STORAGE_SETTINGS_KEY = "word_coach_settings_v1";
+    const STORAGE_WORDS_KEY = "word_coach_words_v1";
+    const quickChips = ["意味", "例文", "比較", "クイズ", "ヒント"];
+
+    const DEFAULT_WORDS = [
+      {
+        word: "accomplish",
+        partOfSpeech: "動詞",
+        meaning: "〜を成し遂げる",
+        collocation: "accomplish a goal（目標を達成する）",
+        example: "She tried to accomplish her goal.",
+        exampleJa: "彼女は目標を成し遂げようとした。",
+        compareTip: "achieve は長い努力の末の達成、accomplish は計画や課題をやり遂げるニュアンスが強いよ。",
+        quizSentence: "She tried to (     ) her goal.",
+        choices: ["accomplish", "ignore", "avoid"],
+        correctIndex: 0,
+      },
+      {
+        word: "significant",
+        partOfSpeech: "形容詞",
+        meaning: "重要な・かなりの",
+        collocation: "a significant change（大きな変化）",
+        example: "There was a significant change in the plan.",
+        exampleJa: "計画に大きな変化があった。",
+        compareTip: "important よりも「影響が大きい・見逃せない」という少し硬めの響きで、長文や論説でよく出るよ。",
+        quizSentence: "There was a (     ) change in the plan.",
+        choices: ["temporary", "significant", "tiny"],
+        correctIndex: 1,
+      },
+      {
+        word: "maintain",
+        partOfSpeech: "動詞",
+        meaning: "〜を維持する",
+        collocation: "maintain a balance（バランスを保つ）",
+        example: "It is hard to maintain a healthy habit.",
+        exampleJa: "健康な習慣を維持するのは難しい。",
+        compareTip: "keep よりも「状態が崩れないよう努力して保ち続ける」という意味合いがはっきりしているよ。",
+        quizSentence: "It is hard to (     ) a healthy habit.",
+        choices: ["maintain", "destroy", "abandon"],
+        correctIndex: 0,
+      },
+    ];
+
+    const memStore = {};
+    let storageAvailable = true;
+    function readStore(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        storageAvailable = false;
+        return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : null;
+      }
+    }
+    function writeStore(key, val) {
+      memStore[key] = val;
+      try {
+        localStorage.setItem(key, val);
+        return true;
+      } catch {
+        storageAvailable = false;
+        return false;
+      }
+    }
+
+    function loadSettings() {
+      const def = { ai_enabled: false, endpoint: DEFAULT_ENDPOINT, model: "", api_key: "" };
+      try {
+        const raw = readStore(STORAGE_SETTINGS_KEY);
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          return {
+            ai_enabled: Boolean(parsed.ai_enabled),
+            endpoint: String(parsed.endpoint || DEFAULT_ENDPOINT).trim() || DEFAULT_ENDPOINT,
+            model: String(parsed.model || "").trim(),
+            api_key: String(parsed.api_key || "").trim(),
+          };
+        }
+      } catch {}
+      return def;
+    }
+
+    function saveSettingsToStore(cfg) {
+      writeStore(STORAGE_SETTINGS_KEY, JSON.stringify(cfg));
+    }
+
+    function loadWords() {
+      try {
+        const raw = readStore(STORAGE_WORDS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length && parsed.every((w) => w && typeof w.word === "string")) {
+            return parsed;
+          }
+        }
+      } catch {}
+      return DEFAULT_WORDS.map((w) => ({ ...w, choices: [...w.choices] }));
+    }
+
+    function saveWordsToStore(list) {
+      writeStore(STORAGE_WORDS_KEY, JSON.stringify(list));
+    }
+
+    let words = loadWords();
+    let settings = loadSettings();
+    let currentIndex = 0;
+    let showMeaning = false;
+    let isQuizActive = false;
+    let isThinking = false;
+    let messages = [];
+
+    const el = (id) => document.getElementById(id);
+
+    function maskKey(key) {
+      if (!key) return "";
+      return key.length >= 8 ? `${key.slice(0, 3)}...${key.slice(-3)}` : "設定済み";
+    }
+
+    function isCloudReady() {
+      return Boolean(
+        settings.ai_enabled &&
+        settings.api_key &&
+        settings.model && settings.model.trim() &&
+        settings.endpoint && settings.endpoint.trim()
+      );
+    }
+
+    function validateHttpsUrl(text) {
+      const cleaned = (text || "").trim();
+      let u;
+      try {
+        u = new URL(cleaned);
+      } catch {
+        throw new Error("エンドポイントURLの形式が正しくありません。");
+      }
+      if (u.protocol !== "https:" || !u.host) {
+        throw new Error("エンドポイントURLは https:// から始まる形式で入力してください。");
+      }
+      return cleaned;
+    }
+
+    function modelsUrlFromEndpoint(endpoint) {
+      try {
+        const u = new URL((endpoint || "").trim());
+        if (u.protocol === "https:" && u.host) {
+          return `https://${u.host}/v1/models`;
+        }
+      } catch {}
+      return "https://oai.aihorde.net/v1/models";
+    }
+
+    async function fetchWithTimeout(url, options, timeoutMs) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          throw new Error("タイムアウトしました。混雑しているか、モデルが混み合っています。");
+        }
+        throw new Error("接続できませんでした（オフライン、またはブラウザのCORS制限でブロックされた可能性があります）。");
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchModelsFromApi() {
+      const url = modelsUrlFromEndpoint(el("endpointUrl").value || settings.endpoint);
+      const res = await fetchWithTimeout(
+        url,
+        { method: "GET", headers: { Accept: "application/json" } },
+        20000
+      );
+      if (!res.ok) {
+        throw new Error(`モデル一覧の取得に失敗しました（HTTP ${res.status}）。`);
+      }
+      let decoded;
+      try {
+        decoded = await res.json();
+      } catch {
+        throw new Error("モデル一覧の形式を読み取れませんでした。");
+      }
+      const items = decoded && Array.isArray(decoded.data) ? decoded.data : null;
+      if (!items) {
+        throw new Error("モデル一覧の形式が想定と異なりました。");
+      }
+      const preferred = ["qwen", "gemma", "llama"];
+      const set = new Set();
+      for (const item of items) {
+        if (item && typeof item === "object") {
+          const mid = String(item.id || "").trim();
+          if (mid && !mid.includes(":")) set.add(mid);
+        }
+      }
+      return Array.from(set).sort((a, b) => {
+        const ap = preferred.some((p) => a.toLowerCase().includes(p)) ? 0 : 1;
+        const bp = preferred.some((p) => b.toLowerCase().includes(p)) ? 0 : 1;
+        if (ap !== bp) return ap - bp;
+        return a.localeCompare(b);
+      });
+    }
+
+    function offlineReply(userInput, word, quizActive) {
+      const text = (userInput || "").trim();
+      const lower = text.toLowerCase();
+      const isInt = /^[0-9]+$/.test(text);
+      const isEnglishWord = /^[a-z]+$/.test(lower);
+      const choices = Array.isArray(word.choices) && word.choices.length ? word.choices : [word.word];
+      const correctIdx = Number.isInteger(Number(word.correctIndex)) ? Number(word.correctIndex) : 0;
+
+      if (quizActive && (isInt || isEnglishWord)) {
+        const isCorrectNum = isInt && Number(text) === correctIdx + 1;
+        const isCorrectWord = lower === String(word.word).toLowerCase();
+        if (isCorrectNum || isCorrectWord) {
+          return {
+            text: `正解！\n「${word.word}」= ${word.meaning}\n例文: ${word.example || "（未登録）"}${word.exampleJa ? `\n（${word.exampleJa}）` : ""}`,
+            startQuiz: false,
+            endQuiz: true,
+          };
+        }
+        return {
+          text: `惜しい！正解は ${correctIdx + 1}. ${word.word} です。\n【一語一義】${word.meaning}${word.collocation ? `\nよく出る形: ${word.collocation}` : ""}`,
+          startQuiz: false,
+          endQuiz: true,
+        };
+      }
+
+      if (text.includes("意味") || text.includes("和訳")) {
+        return {
+          text: `【${word.word}】（${word.partOfSpeech || "語"}）\n意味: ${word.meaning}\nまずはこの1つをパッと言えるようにしよう！`,
+          startQuiz: false,
+          endQuiz: false,
+        };
+      }
+      if (text.includes("例文") || text.includes("使い方")) {
+        const ex = word.example || "まだ例文が登録されていません。「＋ 単語」から追加できます。";
+        const ja = word.exampleJa ? `\n訳: ${word.exampleJa}` : "";
+        const col = word.collocation ? `\n\nよく出る形: ${word.collocation}` : "";
+        return {
+          text: `【例文】\n${ex}${ja}${col}`,
+          startQuiz: false,
+          endQuiz: false,
+        };
+      }
+      if (text.includes("比較") || text.includes("類義") || text.includes("違い")) {
+        return {
+          text: `【使い分け・ポイント】\n${word.compareTip || "まだ使い分けメモがありません。"}`,
+          startQuiz: false,
+          endQuiz: false,
+        };
+      }
+      if (text.includes("クイズ") || text.includes("問題") || text.includes("テスト")) {
+        const options = choices.map((c, i) => `${i + 1}. ${c}`).join("\n");
+        const qSentence = word.quizSentence || `意味「${word.meaning}」に当てはまる単語は (     ) です。`;
+        return {
+          text: `【確認クイズ】番号か英単語で答えてね\n${qSentence}\n\n${options}`,
+          startQuiz: true,
+          endQuiz: false,
+        };
+      }
+      if (text.includes("ヒント")) {
+        const firstLetter = String(word.word).slice(0, 1);
+        return {
+          text: `ヒント：最初の文字は「${firstLetter}」、品詞は「${word.partOfSpeech || "語"}」、意味は「${word.meaning}」だよ。`,
+          startQuiz: false,
+          endQuiz: false,
+        };
+      }
+      return {
+        text: `「${word.word}」についてサポートするよ！\n「意味」「例文」「比較」「クイズ」「ヒント」と送るか、下のボタンをタップしてね。`,
+        startQuiz: false,
+        endQuiz: false,
+      };
+    }
+
+    async function cloudReply(userInput, word, quizActive, recentHistory) {
+      const endpoint = validateHttpsUrl(settings.endpoint);
+      const systemPrompt =
+        "You are an English vocabulary coach inside a study app for a Japanese high school student.\n" +
+        "Keep answers short, clear, and accurate.\n" +
+        "When explaining meanings or nuances, use simple English first (like a learner's dictionary), " +
+        "then add a very short Japanese summary if helpful.\n" +
+        "Never invent fake grammar rules.\n\n" +
+        "Current word data (treat this as the source of truth):\n" +
+        `Word: ${word.word} (${word.partOfSpeech || ""})\n` +
+        `Core meaning: ${word.meaning}\n` +
+        `Collocation: ${word.collocation || ""}\n` +
+        `Example: ${word.example || ""} (${word.exampleJa || ""})\n` +
+        `Compare tip: ${word.compareTip || ""}\n` +
+        `Quiz active: ${quizActive ? "yes" : "no"}`;
+
+      const chatMessages = [{ role: "system", content: systemPrompt }];
+      for (const item of recentHistory.slice(-4)) {
+        if (item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string") {
+          chatMessages.push({ role: item.role, content: item.content });
+        }
+      }
+      chatMessages.push({ role: "user", content: userInput });
+
+      const res = await fetchWithTimeout(
+        endpoint,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            Authorization: `Bearer ${settings.api_key}`,
+          },
+          body: JSON.stringify({
+            model: settings.model.trim(),
+            messages: chatMessages,
+            max_tokens: 512,
+            temperature: 0.5,
+          }),
+        },
+        90000
+      );
+
+      if (!res.ok) {
+        if (res.status === 400) throw new Error("HTTPエラー（400）：モデルIDが空か、設定が合っていません。");
+        if (res.status === 401 || res.status === 403) throw new Error(`HTTPエラー（${res.status}）：APIキーが間違っている可能性があります。`);
+        if (res.status === 404) throw new Error("HTTPエラー（404）：選んだモデルが今はオフラインです。設定から別のモデルを選び直してください。");
+        if (res.status === 429) throw new Error("HTTPエラー（429）：混み合っているか回数制限に達しました。少し待ってください。");
+        throw new Error(`HTTPエラー（${res.status}）が発生しました。`);
+      }
+
+      let decoded;
+      try {
+        decoded = await res.json();
+      } catch {
+        throw new Error("AIからの返答を読み取れませんでした。");
+      }
+      const content =
+        decoded &&
+        decoded.choices &&
+        decoded.choices[0] &&
+        decoded.choices[0].message &&
+        typeof decoded.choices[0].message.content === "string"
+          ? decoded.choices[0].message.content.trim()
+          : "";
+      if (!content) throw new Error("AIからの返答が空でした。もう一度試してください。");
+      return content;
+    }
+
+    function escapeRegExp(s) {
+      return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function updateStatusUI() {
+      const online = isCloudReady();
+      el("statusDot").classList.toggle("online", online);
+      el("statusText").textContent = online ? "オンラインAI接続設定あり" : "オフラインモード";
+      el("wordCounter").textContent = words.length ? `${currentIndex + 1} / ${words.length}` : "0 / 0";
+    }
+
+    function updateWordUI() {
+      const w = words[currentIndex];
+      if (!w) return;
+      el("partOfSpeech").textContent = w.partOfSpeech || "語";
+      el("wordText").textContent = w.word;
+      const btn = el("meaningBtn");
+      btn.textContent = showMeaning ? w.meaning : "タップして意味を表示";
+      btn.classList.toggle("revealed", showMeaning);
+      updateStatusUI();
+    }
+
+    function updateSendState() {
+      const hasText = el("inputText").value.trim().length > 0;
+      el("sendBtn").disabled = isThinking || !hasText;
+      el("prevBtn").disabled = isThinking;
+      el("nextBtn").disabled = isThinking;
+      document.querySelectorAll(".chip").forEach((c) => { c.disabled = isThinking; });
+    }
+
+    function scrollToBottom() {
+      const sc = el("chatScroll");
+      sc.scrollTop = sc.scrollHeight;
+    }
+
+    function appendBubble(isUser, text, extraClass = "") {
+      const row = document.createElement("div");
+      row.className = "bubble-row " + (isUser ? "user" : "ai");
+      const b = document.createElement("div");
+      b.className = "bubble " + (isUser ? "user" : "ai") + (extraClass ? " " + extraClass : "");
+      b.textContent = text;
+      row.appendChild(b);
+      el("chatList").appendChild(row);
+      scrollToBottom();
+      return row;
+    }
+
+    function addMessage(isUser, text) {
+      messages.push({ role: isUser ? "user" : "assistant", content: text });
+      appendBubble(isUser, text);
+    }
+
+    function speakWord(text) {
+      if (!("speechSynthesis" in window)) {
+        addMessage(false, "この環境は音声読み上げに対応していません。");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      u.rate = 0.85;
+      window.speechSynthesis.speak(u);
+    }
+
+    function moveWord(offset) {
+      if (!words.length || isThinking) return;
+      currentIndex = (currentIndex + offset + words.length) % words.length;
+      showMeaning = false;
+      isQuizActive = false;
+      updateWordUI();
+      addMessage(false, `単語を「${words[currentIndex].word}」に切り替えたよ。意味や例文、クイズなど何でも聞いてね！`);
+    }
+
+    async function sendMessage(raw) {
+      const trimmed = (raw || "").trim();
+      if (!trimmed || isThinking || !words.length) return;
+
+      const targetWord = words[currentIndex];
+      const recentHistory = messages.slice(-4);
+      addMessage(true, trimmed);
+      el("inputText").value = "";
+      isThinking = true;
+      updateSendState();
+
+      const thinkingRow = appendBubble(
+        false,
+        isCloudReady() ? "AIが返事を作成中…（少し待つことがあります）" : "考え中…",
+        "thinking"
+      );
+
+      try {
+        if (isCloudReady()) {
+          try {
+            const answer = await cloudReply(trimmed, targetWord, isQuizActive, recentHistory);
+            thinkingRow.remove();
+            addMessage(false, answer);
+            return;
+          } catch (err) {
+            const fb = offlineReply(trimmed, targetWord, isQuizActive);
+            if (fb.startQuiz) isQuizActive = true;
+            if (fb.endQuiz) isQuizActive = false;
+            thinkingRow.remove();
+            addMessage(false, `（オンラインAIに接続できなかったため、オフライン応答に切り替えました：${err.message}）\n\n${fb.text}`);
+            return;
+          }
+        }
+        const res = offlineReply(trimmed, targetWord, isQuizActive);
+        if (res.startQuiz) isQuizActive = true;
+        if (res.endQuiz) isQuizActive = false;
+        thinkingRow.remove();
+        addMessage(false, res.text);
+      } finally {
+        isThinking = false;
+        updateSendState();
+      }
+    }
+
+    function renderSettingsModal() {
+      el("aiEnabled").checked = Boolean(settings.ai_enabled);
+      el("apiKey").value = "";
+      el("apiKeyStatus").textContent = settings.api_key
+        ? `現在の状態：保存済み（${maskKey(settings.api_key)}）※変更するときだけ入力してください`
+        : "現在の状態：未設定";
+      el("modelId").value = settings.model || "";
+      el("endpointUrl").value = settings.endpoint || DEFAULT_ENDPOINT;
+      el("saveMsg").textContent = "";
+      el("modelsMsg").textContent = "";
+      el("storageWarn").textContent = storageAvailable
+        ? ""
+        : "※この環境では設定の永続保存（localStorage）が制限されているため、閉じるとリセットされる場合があります。";
+      updateModelsCheckmarks();
+    }
+
+    function updateModelsCheckmarks() {
+      const current = el("modelId").value.trim();
+      document.querySelectorAll(".model-item").forEach((btn) => {
+        const selected = btn.dataset.id === current;
+        btn.classList.toggle("selected", selected);
+        const mark = btn.querySelector(".check");
+        if (mark) mark.textContent = selected ? "✓" : "";
+      });
+    }
+
+    async function handleFetchModels() {
+      const btn = el("fetchModelsBtn");
+      btn.disabled = true;
+      btn.textContent = "モデル一覧を読み込み中…";
+      el("modelsMsg").textContent = "";
+      el("modelsList").innerHTML = "";
+      try {
+        const list = await fetchModelsFromApi();
+        if (!list.length) {
+          el("modelsMsg").textContent = "使えるモデルが見つかりませんでした。少し時間を置いて試してください。";
+          return;
+        }
+        el("modelsMsg").textContent = `${list.length}件見つかりました。下から1つタップして「設定を保存」を押してください（Qwen/Gemma/Llamaが上に出ます）。`;
+        list.forEach((id) => {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "list-item model-item";
+          item.dataset.id = id;
+          const label = document.createElement("span");
+          label.textContent = id;
+          const check = document.createElement("span");
+          check.className = "check";
+          item.appendChild(label);
+          item.appendChild(check);
+          item.addEventListener("click", () => {
+            el("modelId").value = id;
+            updateModelsCheckmarks();
+          });
+          el("modelsList").appendChild(item);
+        });
+        updateModelsCheckmarks();
+      } catch (err) {
+        el("modelsMsg").textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "今使えるモデル一覧を読み込む";
+      }
+    }
+
+    function handleSaveSettings(clearAll = false) {
+      if (clearAll) {
+        settings = { ai_enabled: false, endpoint: settings.endpoint || DEFAULT_ENDPOINT, model: "", api_key: "" };
+        saveSettingsToStore(settings);
+        renderSettingsModal();
+        updateStatusUI();
+        el("saveMsg").textContent = "APIキーとモデルIDを消去しました。";
+        return;
+      }
+      let ep = DEFAULT_ENDPOINT;
+      const rawEp = el("endpointUrl").value.trim();
+      if (rawEp) {
+        try {
+          ep = validateHttpsUrl(rawEp);
+        } catch (err) {
+          el("saveMsg").textContent = err.message;
+          return;
+        }
+      }
+      const newKey = el("apiKey").value.trim();
+      settings = {
+        ai_enabled: el("aiEnabled").checked,
+        endpoint: ep,
+        model: el("modelId").value.trim(),
+        api_key: newKey || settings.api_key,
+      };
+      saveSettingsToStore(settings);
+      renderSettingsModal();
+      updateStatusUI();
+      el("saveMsg").textContent = "保存しました！";
+    }
+
+    function renderWordsManageList() {
+      const box = el("wordsManageList");
+      box.innerHTML = "";
+      words.forEach((w, idx) => {
+        const row = document.createElement("div");
+        row.className = "list-item";
+        const info = document.createElement("div");
+        info.className = "word-item-info";
+        const main = document.createElement("div");
+        main.className = "word-item-main";
+        main.textContent = `${w.word}（${w.partOfSpeech || "語"}）`;
+        const sub = document.createElement("div");
+        sub.className = "word-item-sub";
+        sub.textContent = w.meaning;
+        info.appendChild(main);
+        info.appendChild(sub);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger btn-small";
+        delBtn.textContent = "削除";
+        delBtn.disabled = words.length <= 1;
+        delBtn.addEventListener("click", () => {
+          if (words.length <= 1) return;
+          const prevIdx = currentIndex;
+          words.splice(idx, 1);
+          if (idx < currentIndex) currentIndex -= 1;
+          if (currentIndex >= words.length) currentIndex = words.length - 1;
+          if (idx === prevIdx) {
+            showMeaning = false;
+            isQuizActive = false;
+          }
+          saveWordsToStore(words);
+          renderWordsManageList();
+          updateWordUI();
+        });
+
+        row.appendChild(info);
+        row.appendChild(delBtn);
+        box.appendChild(row);
+      });
+    }
+
+    function handleAddWord() {
+      const word = el("newWord").value.trim();
+      const meaning = el("newMeaning").value.trim();
+      if (!word || !meaning) {
+        el("wordFormMsg").textContent = "英単語と意味は必須です。";
+        return;
+      }
+      const partOfSpeech = el("newPos").value.trim() || "語";
+      const collocation = el("newCollocation").value.trim();
+      const example = el("newExample").value.trim();
+      const exampleJa = el("newExampleJa").value.trim();
+      const compareTip = el("newCompare").value.trim();
+
+      let quizSentence = `意味「${meaning}」に当てはまる単語は (     ) です。`;
+      if (example) {
+        const re = new RegExp(`\\b${escapeRegExp(word)}\\b`, "i");
+        if (re.test(example)) quizSentence = example.replace(re, "(     )");
+      }
+
+      const pool = words
+        .map((w) => w.word)
+        .filter((w) => w.toLowerCase() !== word.toLowerCase());
+      const fallbacks = ["ignore", "avoid", "change", "keep"];
+      for (const f of fallbacks) {
+        if (pool.length >= 2) break;
+        if (f.toLowerCase() !== word.toLowerCase() && !pool.includes(f)) pool.push(f);
+      }
+      const choices = [word, ...pool.slice(0, 2)].sort(() => Math.random() - 0.5);
+      const correctIndex = choices.indexOf(word);
+
+      words.push({
+        word,
+        partOfSpeech,
+        meaning,
+        collocation,
+        example,
+        exampleJa,
+        compareTip,
+        quizSentence,
+        choices,
+        correctIndex,
+      });
+      saveWordsToStore(words);
+      currentIndex = words.length - 1;
+      showMeaning = false;
+      isQuizActive = false;
+      updateWordUI();
+      renderWordsManageList();
+
+      ["newWord", "newPos", "newMeaning", "newCollocation", "newExample", "newExampleJa", "newCompare"].forEach(
+        (id) => { el(id).value = ""; }
+      );
+      el("wordFormMsg").textContent = `「${word}」を追加しました！`;
+    }
+
+    function initEvents() {
+      const chipsRow = el("chipsRow");
+      quickChips.forEach((chip) => {
+        const b = document.createElement("button");
+        b.className = "chip";
+        b.textContent = chip;
+        b.addEventListener("click", () => sendMessage(chip));
+        chipsRow.appendChild(b);
+      });
+      el("prevBtn").addEventListener("click", () => moveWord(-1));
+      el("nextBtn").addEventListener("click", () => moveWord(1));
+      el("speakBtn").addEventListener("click", () => {
+        if (words[currentIndex]) speakWord(words[currentIndex].word);
+      });
+      el("meaningBtn").addEventListener("click", () => {
+        showMeaning = !showMeaning;
+        updateWordUI();
+      });
+      el("inputText").addEventListener("input", updateSendState);
+      el("inputText").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
+          e.preventDefault();
+          sendMessage(el("inputText").value);
+        }
+      });
+      el("sendBtn").addEventListener("click", () => sendMessage(el("inputText").value));
+
+      el("settingsBtn").addEventListener("click", () => {
+        renderSettingsModal();
+        el("settingsModal").classList.add("open");
+      });
+      el("closeSettingsBtn").addEventListener("click", () => el("settingsModal").classList.remove("open"));
+      el("settingsModal").addEventListener("click", (e) => {
+        if (e.target === el("settingsModal")) el("settingsModal").classList.remove("open");
+      });
+      el("modelId").addEventListener("input", updateModelsCheckmarks);
+      el("fetchModelsBtn").addEventListener("click", handleFetchModels);
+      el("saveSettingsBtn").addEventListener("click", () => handleSaveSettings(false));
+      el("clearSettingsBtn").addEventListener("click", () => handleSaveSettings(true));
+
+      el("wordsBtn").addEventListener("click", () => {
+        el("wordFormMsg").textContent = "";
+        renderWordsManageList();
+        el("wordsModal").classList.add("open");
+      });
+      el("closeWordsBtn").addEventListener("click", () => el("wordsModal").classList.remove("open"));
+      el("wordsModal").addEventListener("click", (e) => {
+        if (e.target === el("wordsModal")) el("wordsModal").classList.remove("open");
+      });
+      el("addWordBtn").addEventListener("click", handleAddWord);
+      el("resetWordsBtn").addEventListener("click", () => {
+        words = DEFAULT_WORDS.map((w) => ({ ...w, choices: [...w.choices] }));
+        currentIndex = 0;
+        showMeaning = false;
+        isQuizActive = false;
+        saveWordsToStore(words);
+        renderWordsManageList();
+        updateWordUI();
+        el("wordFormMsg").textContent = "初期の3語に戻しました。";
+      });
+    }
+
+    initEvents();
+    updateWordUI();
+    updateSendState();
+    addMessage(
+      false,
+      `準備OK！今の単語は「${words[currentIndex].word}」だよ。\n上のカードをタップすると意味を確認でき、右上の「＋ 単語」で追加、「⚙ 設定」でAPIキーとモデルを設定できるよ。`
+    );
+
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
